@@ -1,0 +1,25 @@
+{
+  "name": "practical-3-generics-decorators",
+  "version": "1.0.0",
+  "description": "Практична робота №3: Generics, Utility Types та Decorators у TypeScript (варіант 9 — CourseEntity)",
+  "main": "src/index.ts",
+  "private": true,
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "keywords": [
+    "typescript",
+    "generics",
+    "decorators",
+    "repository-pattern"
+  ],
+  "author": "Кочмар Константин (КН41)",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}
