@@ -1,0 +1,107 @@
+@baseUrl = http://localhost:3000
+
+### Тест 1 (валідний): пробіли в назві, 201 Created, заголовок X-Response-Time
+POST {{baseUrl}}/courses
+Content-Type: application/json
+
+{
+  "title": "   Курс NestJS з нуля   ",
+  "price": 1299,
+  "durationHours": 16,
+  "difficultyLevel": "BEGINNER",
+  "instructor": "  Іван Мельник  "
+}
+
+### Тест 2 (заборонені поля): hackerField -> 400, "property hackerField should not exist"
+POST {{baseUrl}}/courses
+Content-Type: application/json
+
+{
+  "title": "Курс з хакерським полем",
+  "price": 1299,
+  "durationHours": 16,
+  "difficultyLevel": "BEGINNER",
+  "instructor": "Іван Мельник",
+  "hackerField": "malicious"
+}
+
+### Тест 3 (некоректні типи): рядок у числовому полі + від'ємна тривалість -> 400
+POST {{baseUrl}}/courses
+Content-Type: application/json
+
+{
+  "title": "Курс з помилками",
+  "price": "дорого",
+  "durationHours": -5,
+  "difficultyLevel": "BEGINNER",
+  "instructor": "Іван Мельник"
+}
+
+### Комбінований випадок: від'ємна ціна + невідоме поле + значення поза enum
+POST {{baseUrl}}/courses
+Content-Type: application/json
+
+{
+  "title": " Курс Pro 16 ",
+  "price": -500,
+  "durationHours": 10,
+  "difficultyLevel": "EXPERT",
+  "instructor": "Іван Мельник",
+  "unknownPayload": "hack"
+}
+
+### Тест 4 (query-трансформація): ?limit=2 -> рядок стає числом (див. лог сервера)
+GET {{baseUrl}}/courses?limit=2
+
+### Некоректний limit -> 400
+GET {{baseUrl}}/courses?limit=abc
+
+### TrimPipe для query: " node " -> "node"
+GET {{baseUrl}}/courses?search=%20node%20
+
+### Неіснуючий курс -> 404 в уніфікованому форматі
+GET {{baseUrl}}/courses/no-such-id
+
+### PATCH: частковe валідне оновлення
+PATCH {{baseUrl}}/courses/course-1
+Content-Type: application/json
+
+{
+  "price": 1499.99
+}
+
+### PATCH: некоректне значення -> 400
+PATCH {{baseUrl}}/courses/course-1
+Content-Type: application/json
+
+{
+  "price": -1
+}
+
+### PATCH: спроба змінити id -> 400 (forbidNonWhitelisted)
+PATCH {{baseUrl}}/courses/course-1
+Content-Type: application/json
+
+{
+  "id": "hacked"
+}
+
+### Замовлення: валідне
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "productId": "course-1",
+  "quantity": 2,
+  "customerEmail": "student@college.edu"
+}
+
+### Замовлення: некоректні дані -> 400
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "productId": "course-1",
+  "quantity": 0,
+  "customerEmail": "not-an-email"
+}
