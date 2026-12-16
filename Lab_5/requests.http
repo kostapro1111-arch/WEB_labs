@@ -1,0 +1,72 @@
+@baseUrl = http://localhost:3000
+
+### 1. Створити курс — перевірка автоматичної генерації slug (транслітерація)
+POST {{baseUrl}}/courses
+Content-Type: application/json
+
+{
+  "title": "Основи Docker для початківців",
+  "price": 1299,
+  "durationHours": 16,
+  "difficultyLevel": "beginner",
+  "instructor": "Іван Мельник"
+}
+
+### 2. Створити курс із латинською назвою — "Pro Laptop 16" -> "pro-laptop-16"
+POST {{baseUrl}}/courses
+Content-Type: application/json
+
+{
+  "title": "Pro Laptop 16",
+  "price": 100,
+  "durationHours": 2,
+  "difficultyLevel": "intermediate",
+  "instructor": "Тест Тестович"
+}
+
+### 3. Список курсів (включно з 2 курсами, доданими в onModuleInit)
+GET {{baseUrl}}/courses
+
+### 4. Створити замовлення з дійсним productId (перевірка subtotal, taxAmount, total)
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "productId": "course-1",
+  "quantity": 2,
+  "customerEmail": "student@college.edu"
+}
+
+### 5. Замовлення з неіснуючим productId -> 404 Not Found
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "productId": "no-such-course",
+  "quantity": 1,
+  "customerEmail": "student@college.edu"
+}
+
+### 6. Некоректне тіло замовлення -> 400 Bad Request
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "productId": "course-1",
+  "quantity": 0,
+  "customerEmail": "not-an-email"
+}
+
+### 7. Список замовлень (дивіться заголовок X-Request-Id)
+GET {{baseUrl}}/orders
+
+### 8. Повторний запит — інший X-Request-Id (новий екземпляр RequestIdService)
+GET {{baseUrl}}/orders
+
+### 9. Зміна назви курсу перегенеровує slug
+PATCH {{baseUrl}}/courses/course-2
+Content-Type: application/json
+
+{
+  "title": "Node.js: архітектура та патерни"
+}
