@@ -1,0 +1,50 @@
+@baseUrl = http://localhost:3000
+
+### 1. Отримати список усіх курсів (перевірка заголовків X-API-Version, X-Service-Status)
+GET {{baseUrl}}/courses
+
+### 2. Пошук за підрядком у назві (без урахування регістру)
+GET {{baseUrl}}/courses?search=node
+
+### 3. Пошук + обмеження кількості (повертається лише 1 запис)
+GET {{baseUrl}}/courses?search=e&limit=1
+
+### 4. Успішне отримання існуючого запису
+GET {{baseUrl}}/courses/1
+
+### 5. Неіснуючий запис -> 404 Not Found
+GET {{baseUrl}}/courses/99999
+
+### 6. Створення курсу -> 201 Created
+POST {{baseUrl}}/courses
+Content-Type: application/json
+
+{
+  "title": "React для початківців",
+  "price": 1299,
+  "durationHours": 24,
+  "difficultyLevel": "beginner",
+  "instructor": "Іван Мельник"
+}
+
+### 7. Створення з неповними даними -> 400 Bad Request
+POST {{baseUrl}}/courses
+Content-Type: application/json
+
+{
+  "title": "Курс без ціни"
+}
+
+### 8. Часткове оновлення (замініть 1 на id існуючого курсу)
+PATCH {{baseUrl}}/courses/1
+Content-Type: application/json
+
+{
+  "price": 1499
+}
+
+### 9. Видалення -> 204 No Content (замініть 3 на id існуючого курсу)
+DELETE {{baseUrl}}/courses/3
+
+### 10. Повторне видалення -> 404 Not Found
+DELETE {{baseUrl}}/courses/3
