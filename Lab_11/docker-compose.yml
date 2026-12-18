@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nest_store_db_11
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nest_user
+      POSTGRES_PASSWORD: nest_password
+      POSTGRES_DB: store_db
+    ports:
+      - "5436:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build: .
+    container_name: nest_courses_api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: nest_user
+      DB_PASSWORD: nest_password
+      DB_NAME: store_db
+      JWT_ACCESS_SECRET: accessSecretKey
+    depends_on:
+      - postgres
+
+volumes:
+  pgdata:

@@ -1,0 +1,47 @@
+@host = http://localhost:3000
+@token = Bearer demo-token-for-swagger-testing
+
+### Список курсів (публічний)
+GET {{host}}/courses
+
+### Створення без токена → 401
+POST {{host}}/courses
+Content-Type: application/json
+
+{
+  "title": "Test",
+  "price": 100,
+  "durationHours": 5,
+  "difficultyLevel": "BEGINNER"
+}
+
+### Створення з токеном → 201
+POST {{host}}/courses
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+  "title": "TypeScript для бекенду",
+  "price": 2500,
+  "durationHours": 40,
+  "difficultyLevel": "MIDDLE",
+  "instructorName": "Олена Коваль"
+}
+
+### Валідація → 400
+POST {{host}}/courses
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "price": -50,
+  "durationHours": 0,
+  "difficultyLevel": "BEGINNER"
+}
+
+### Swagger UI
+# GET {{host}}/api/docs
+
+### OpenAPI JSON
+GET {{host}}/api/docs-json
