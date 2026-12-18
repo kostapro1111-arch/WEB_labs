@@ -1,0 +1,150 @@
+@host = http://localhost:3000
+
+### ═══════════════════════════════════════════════════════
+### 1. РЕЄСТРАЦІЯ (базова роль STUDENT)
+### ═══════════════════════════════════════════════════════
+
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "student@example.com",
+  "password": "secret123"
+}
+
+###
+
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "instructor@example.com",
+  "password": "secret123"
+}
+
+### Конфлікт email
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "student@example.com",
+  "password": "another"
+}
+
+### ═══════════════════════════════════════════════════════
+### 2. ЛОГІН (отримуємо accessToken + Set-Cookie refreshToken)
+### ═══════════════════════════════════════════════════════
+
+# @name loginStudent
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@example.com",
+  "password": "secret123"
+}
+
+###
+@studentToken = {{loginStudent.response.body.accessToken}}
+
+# @name loginInstructor
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "instructor@example.com",
+  "password": "secret123"
+}
+
+###
+@instructorToken = {{loginInstructor.response.body.accessToken}}
+
+### Невірні дані
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "student@example.com",
+  "password": "wrong"
+}
+
+### ═══════════════════════════════════════════════════════
+### 3. ПРОФІЛЬ (GET /auth/me) — потрібен Bearer token
+### ═══════════════════════════════════════════════════════
+
+GET {{host}}/auth/me
+Authorization: Bearer {{studentToken}}
+
+### Без токена — 401
+GET {{host}}/auth/me
+
+### ═══════════════════════════════════════════════════════
+### 4. ПУБЛІЧНИЙ ПЕРЕГЛЯД КУРСІВ (без токена)
+### ═══════════════════════════════════════════════════════
+
+GET {{host}}/courses
+
+### ═══════════════════════════════════════════════════════
+### 5. RBAC: STUDENT не може створювати курси (403)
+### ═══════════════════════════════════════════════════════
+
+POST {{host}}/courses
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "title": "Спроба студента",
+  "price": 1000,
+  "durationHours": 10,
+  "difficultyLevel": "BEGINNER"
+}
+
+### ═══════════════════════════════════════════════════════
+### 6. RBAC: INSTRUCTOR може створювати курси (201)
+### ═══════════════════════════════════════════════════════
+
+POST {{host}}/courses
+Authorization: Bearer {{instructorToken}}
+Content-Type: application/json
+
+{
+  "title": "TypeScript для бекенду",
+  "price": 2500,
+  "durationHours": 40,
+  "difficultyLevel": "MIDDLE",
+  "instructorName": "Олена Коваль"
+}
+
+###
+
+POST {{host}}/courses
+Authorization: Bearer {{instructorToken}}
+Content-Type: application/json
+
+{
+  "title": "NestJS Advanced",
+  "price": 4200,
+  "durationHours": 60,
+  "difficultyLevel": "ADVANCED",
+  "instructorName": "Олена Коваль"
+}
+
+### Список після створення
+GET {{host}}/courses
+
+### ═══════════════════════════════════════════════════════
+### 7. REFRESH TOKEN (ротація через HttpOnly Cookie)
+### ═══════════════════════════════════════════════════════
+### REST Client автоматично надсилає cookie з попереднього login
+
+POST {{host}}/auth/refresh
+
+### ═══════════════════════════════════════════════════════
+### 8. LOGOUT
+### ═══════════════════════════════════════════════════════
+
+POST {{host}}/auth/logout
+Authorization: Bearer {{studentToken}}
+
+### Після logout refresh не працює
+POST {{host}}/auth/refresh
