@@ -1,0 +1,39 @@
+@host = http://localhost:3000
+
+### ═══════════════════════════════════════════════════════
+### Публікація оцінки (WS у кімнату + Email через Mailpit)
+### ═══════════════════════════════════════════════════════
+### Перед цим: відкрийте client.html, введіть userId=student-42, натисніть «Приєднатися»
+
+POST {{host}}/homework/grade
+Content-Type: application/json
+
+{
+  "userId": "student-42",
+  "studentName": "Іван Петренко",
+  "studentEmail": "student@example.com",
+  "assignmentTitle": "Практична робота №8 — TypeORM Relations",
+  "grade": 95,
+  "maxGrade": 100,
+  "comment": "Відмінна робота з міграціями та QueryBuilder. Невеликі зауваження щодо іменування сутностей.",
+  "mentorName": "Олена Коваль"
+}
+
+### Інша оцінка
+POST {{host}}/homework/grade
+Content-Type: application/json
+
+{
+  "userId": "student-42",
+  "studentName": "Іван Петренко",
+  "studentEmail": "student@example.com",
+  "assignmentTitle": "Практична робота №9 — JWT Auth",
+  "grade": 88,
+  "maxGrade": 100,
+  "comment": "Добре реалізовано RBAC. Варто додати rate-limiting на login.",
+  "mentorName": "Марія Бондар"
+}
+
+### SSE (відкрити в браузері або curl)
+# GET {{host}}/stream/events
+# curl -N http://localhost:3000/stream/events

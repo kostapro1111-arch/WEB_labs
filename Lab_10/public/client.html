@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Courses — Realtime Client (Варіант 9)</title>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #6366f1;
+      --accent2: #22d3ee;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 20px 28px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header .status {
+      font-size: 0.85rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #334155;
+    }
+    header .status.online { background: #064e3b; color: var(--ok); }
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px;
+      border: 1px solid #334155;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1rem;
+      color: var(--accent2);
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: var(--text);
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+    textarea { min-height: 64px; resize: vertical; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    button:hover { filter: brightness(1.1); }
+    button.secondary { background: #475569; }
+    button.danger { background: #be123c; }
+    ul.log {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 260px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+    }
+    ul.log li {
+      padding: 8px 10px;
+      border-bottom: 1px solid #334155;
+      word-break: break-word;
+    }
+    ul.log li .time { color: var(--muted); font-size: 0.75rem; margin-right: 6px; }
+    ul.log li.alert { border-left: 3px solid var(--warn); }
+    ul.log li.grade { border-left: 3px solid var(--ok); }
+    ul.log li.sse { border-left: 3px solid var(--accent2); }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📚 Online Courses — Realtime Client <span style="opacity:.6;font-weight:400">(варіант 9)</span></h1>
+    <div id="connStatus" class="status">● disconnected</div>
+  </header>
+
+  <main>
+    <!-- Broadcast -->
+    <section class="card">
+      <h2>1. Широкомовлення (broadcast)</h2>
+      <label>Повідомлення</label>
+      <input id="broadcastMsg" placeholder="Наприклад: Технічні роботи о 22:00" />
+      <div class="row">
+        <button onclick="sendBroadcast()">Надіслати всім</button>
+        <button class="secondary" onclick="sendPing()">Ping</button>
+      </div>
+      <p class="hint">Відкрийте цю сторінку в двох вкладках — обидві отримають globalAlert.</p>
+    </section>
+
+    <!-- Rooms -->
+    <section class="card">
+      <h2>2. Кімната homework_&lt;userId&gt;</h2>
+      <label>userId (для кімнати homework_&lt;userId&gt;)</label>
+      <input id="userId" value="student-42" />
+      <div class="row">
+        <button onclick="joinRoom()">Приєднатися</button>
+        <button class="secondary" onclick="leaveRoom()">Вийти</button>
+      </div>
+      <p class="hint">Поточна кімната: <strong id="currentRoom">—</strong></p>
+    </section>
+
+    <!-- Publish grade (REST → WS + Email) -->
+    <section class="card">
+      <h2>3. Публікація оцінки (REST → WS + Email)</h2>
+      <label>Email студента</label>
+      <input id="studentEmail" value="student@example.com" />
+      <label>Імʼя студента</label>
+      <input id="studentName" value="Іван Петренко" />
+      <label>Назва завдання</label>
+      <input id="assignmentTitle" value="Практична робота №8 — TypeORM" />
+      <div class="row">
+        <div style="flex:1">
+          <label>Оцінка</label>
+          <input id="grade" type="number" value="95" min="0" max="100" />
+        </div>
+        <div style="flex:1">
+          <label>Макс.</label>
+          <input id="maxGrade" type="number" value="100" min="1" />
+        </div>
+      </div>
+      <label>Коментар ментора</label>
+      <textarea id="comment">Відмінна робота з міграціями та QueryBuilder. Невеликі зауваження щодо іменування сутностей.</textarea>
+      <label>Ментор</label>
+      <input id="mentorName" value="Олена Коваль" />
+      <button onclick="publishGrade()">Опублікувати оцінку</button>
+      <p class="hint">Лист зʼявиться в Mailpit: <a href="http://localhost:8025" target="_blank" style="color:var(--accent2)">localhost:8025</a></p>
+    </section>
+
+    <!-- Event log -->
+    <section class="card" style="grid-column: 1 / -1;">
+      <h2>Журнал подій (WebSocket + SSE)</h2>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="secondary" onclick="clearLog()">Очистити</button>
+        <button class="secondary" onclick="toggleSse()">SSE: <span id="sseState">ON</span></button>
+      </div>
+      <ul id="log" class="log"></ul>
+    </section>
+  </main>
+
+  <script>
+    const socket = io('http://localhost:3000');
+    const logEl = document.getElementById('log');
+    const statusEl = document.getElementById('connStatus');
+    let currentRoom = null;
+    let sseSource = null;
+    let sseOn = true;
+
+    function addLog(text, cls = '') {
+      const li = document.createElement('li');
+      if (cls) li.className = cls;
+      const time = new Date().toLocaleTimeString();
+      li.innerHTML = `<span class="time">${time}</span> ${text}`;
+      logEl.prepend(li);
+    }
+
+    function clearLog() { logEl.innerHTML = ''; }
+
+    socket.on('connect', () => {
+      statusEl.textContent = '● online (' + socket.id + ')';
+      statusEl.classList.add('online');
+      addLog('Підключено: ' + socket.id);
+    });
+
+    socket.on('disconnect', () => {
+      statusEl.textContent = '● disconnected';
+      statusEl.classList.remove('online');
+      addLog('Відключено');
+    });
+
+    socket.on('pong', (data) => {
+      addLog('Pong: ' + JSON.stringify(data));
+    });
+
+    socket.on('globalAlert', (data) => {
+      addLog('<strong>globalAlert:</strong> ' + (data.message || JSON.stringify(data)), 'alert');
+    });
+
+    socket.on('joined', (data) => {
+      currentRoom = data.roomId;
+      document.getElementById('currentRoom').textContent = currentRoom;
+      addLog('Приєднано до кімнати: ' + data.roomId);
+    });
+
+    socket.on('left', (data) => {
+      if (currentRoom === data.roomId) {
+        currentRoom = null;
+        document.getElementById('currentRoom').textContent = '—';
+      }
+      addLog('Вихід з кімнати: ' + data.roomId);
+    });
+
+    // Варіант 9: gradePublished
+    socket.on('gradePublished', (data) => {
+      addLog(
+        '<strong>gradePublished:</strong> ' +
+          data.assignmentTitle + ' → ' + data.grade + '/' + data.maxGrade +
+          ' (' + data.mentorName + ')',
+        'grade',
+      );
+    });
+
+    function sendPing() {
+      socket.emit('ping');
+    }
+
+    function sendBroadcast() {
+      const message = document.getElementById('broadcastMsg').value.trim();
+      if (!message) return;
+      socket.emit('broadcastNotification', { message });
+      document.getElementById('broadcastMsg').value = '';
+    }
+
+    function joinRoom() {
+      const userId = document.getElementById('userId').value.trim() || 'student-42';
+      const roomId = 'homework_' + userId;
+      socket.emit('joinRoom', { roomId });
+    }
+
+    function leaveRoom() {
+      if (!currentRoom) return;
+      socket.emit('leaveRoom', { roomId: currentRoom });
+    }
+
+    async function publishGrade() {
+      const userId = document.getElementById('userId').value.trim() || 'student-42';
+      const body = {
+        userId,
+        studentName: document.getElementById('studentName').value,
+        studentEmail: document.getElementById('studentEmail').value,
+        assignmentTitle: document.getElementById('assignmentTitle').value,
+        grade: Number(document.getElementById('grade').value),
+        maxGrade: Number(document.getElementById('maxGrade').value),
+        comment: document.getElementById('comment').value,
+        mentorName: document.getElementById('mentorName').value,
+      };
+      try {
+        const res = await fetch('http://localhost:3000/homework/grade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        addLog('REST /homework/grade → ' + (data.message || JSON.stringify(data)), 'grade');
+      } catch (e) {
+        addLog('Помилка REST: ' + e.message);
+      }
+    }
+
+    // SSE
+    function startSse() {
+      if (sseSource) sseSource.close();
+      sseSource = new EventSource('http://localhost:3000/stream/events');
+      sseSource.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          addLog(
+            'SSE tick=' + data.tick + ' | students=' + data.onlineStudents + ' | ' + data.message,
+            'sse',
+          );
+        } catch {
+          addLog('SSE: ' + ev.data, 'sse');
+        }
+      };
+      sseSource.onerror = () => addLog('SSE connection error', 'sse');
+      document.getElementById('sseState').textContent = 'ON';
+      sseOn = true;
+    }
+
+    function toggleSse() {
+      if (sseOn) {
+        if (sseSource) sseSource.close();
+        sseSource = null;
+        document.getElementById('sseState').textContent = 'OFF';
+        sseOn = false;
+        addLog('SSE зупинено');
+      } else {
+        startSse();
+      }
+    }
+
+    startSse();
+  </script>
+</body>
+</html>
