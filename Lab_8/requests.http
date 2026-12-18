@@ -1,0 +1,212 @@
+@host = http://localhost:3000
+
+### ═══════════════════════════════════════════════════════
+### 1. Створити викладачів (Many-to-One батьківська сутність)
+### ═══════════════════════════════════════════════════════
+
+POST {{host}}/instructors
+Content-Type: application/json
+
+{
+  "fullName": "Олена Коваль",
+  "specialization": "Backend / NestJS",
+  "email": "olena.koval@example.com"
+}
+
+###
+
+POST {{host}}/instructors
+Content-Type: application/json
+
+{
+  "fullName": "Іван Мельник",
+  "specialization": "DevOps / Docker",
+  "email": "ivan.melnyk@example.com"
+}
+
+###
+
+POST {{host}}/instructors
+Content-Type: application/json
+
+{
+  "fullName": "Марія Бондар",
+  "specialization": "Frontend / React",
+  "email": "maria.bondar@example.com"
+}
+
+### Список викладачів
+GET {{host}}/instructors
+
+### ═══════════════════════════════════════════════════════
+### 2. Створити курси зі зв'язками (1:M + M:N + 1:1)
+### ═══════════════════════════════════════════════════════
+### Підставте реальний instructorId з попереднього кроку
+
+@instructorId = 00000000-0000-0000-0000-000000000000
+
+POST {{host}}/courses
+Content-Type: application/json
+
+{
+  "title": "TypeScript для бекенду",
+  "price": 2500,
+  "durationHours": 40,
+  "difficultyLevel": "MIDDLE",
+  "instructorId": "{{instructorId}}",
+  "skills": [
+    { "name": "TypeScript", "description": "Типізація JS" },
+    { "name": "NestJS", "description": "Фреймворк Node.js" }
+  ],
+  "certificate": {
+    "templateName": "TS Backend Certificate",
+    "level": "Middle",
+    "description": "Сертифікат з TypeScript та NestJS"
+  }
+}
+
+###
+
+POST {{host}}/courses
+Content-Type: application/json
+
+{
+  "title": "Основи Git та GitHub",
+  "price": 800,
+  "durationHours": 8,
+  "difficultyLevel": "BEGINNER",
+  "instructorId": "{{instructorId}}",
+  "skills": [
+    { "name": "Git", "description": "Система контролю версій" },
+    { "name": "GitHub" }
+  ],
+  "certificate": {
+    "templateName": "Git Fundamentals",
+    "level": "Beginner"
+  }
+}
+
+###
+
+POST {{host}}/courses
+Content-Type: application/json
+
+{
+  "title": "Мікросервіси на NestJS",
+  "price": 4200,
+  "durationHours": 60,
+  "difficultyLevel": "ADVANCED",
+  "instructorId": "{{instructorId}}",
+  "skills": [
+    { "name": "NestJS" },
+    { "name": "Microservices" },
+    { "name": "Docker" }
+  ],
+  "certificate": {
+    "templateName": "Microservices Expert",
+    "level": "Advanced",
+    "description": "Повний курс мікросервісної архітектури"
+  }
+}
+
+### ═══════════════════════════════════════════════════════
+### 3. Отримання з relations (Рівень 1)
+### ═══════════════════════════════════════════════════════
+
+@courseId = 00000000-0000-0000-0000-000000000000
+
+GET {{host}}/courses/{{courseId}}
+
+### ═══════════════════════════════════════════════════════
+### 4. Фільтрація через QueryBuilder за навичкою (Рівень 2)
+### ═══════════════════════════════════════════════════════
+
+GET {{host}}/courses?skill=NestJS
+
+###
+
+GET {{host}}/courses?skill=Git&page=1&limit=5
+
+### Пошук + сортування
+GET {{host}}/courses?search=Type&sortBy=price&order=ASC
+
+### ═══════════════════════════════════════════════════════
+### 5. Повний агрегат (1:1 + 1:M + M:N) — Рівень 3
+### ═══════════════════════════════════════════════════════
+
+GET {{host}}/courses/{{courseId}}/full
+
+### ═══════════════════════════════════════════════════════
+### 6. Транзакційне створення — успішний сценарій
+### ═══════════════════════════════════════════════════════
+
+POST {{host}}/courses/transactional
+Content-Type: application/json
+
+{
+  "title": "Docker для розробників",
+  "price": 1800,
+  "durationHours": 16,
+  "difficultyLevel": "MIDDLE",
+  "instructorId": "{{instructorId}}",
+  "skills": [
+    { "name": "Docker", "description": "Контейнеризація" },
+    { "name": "CI/CD" }
+  ],
+  "certificate": {
+    "templateName": "Docker Practitioner",
+    "level": "Middle"
+  }
+}
+
+### ═══════════════════════════════════════════════════════
+### 7. Транзакція з ROLLBACK (від'ємна ціна)
+### ═══════════════════════════════════════════════════════
+
+POST {{host}}/courses/transactional
+Content-Type: application/json
+
+{
+  "title": "Тестовий курс з від'ємною ціною",
+  "price": -100,
+  "durationHours": 10,
+  "difficultyLevel": "BEGINNER",
+  "skills": [{ "name": "TestSkill" }],
+  "certificate": {
+    "templateName": "Should Not Exist",
+    "level": "None"
+  }
+}
+
+### ═══════════════════════════════════════════════════════
+### 8. Транзакція з ROLLBACK (forceError)
+### ═══════════════════════════════════════════════════════
+
+POST {{host}}/courses/transactional
+Content-Type: application/json
+
+{
+  "title": "Курс який не збережеться",
+  "price": 999,
+  "durationHours": 5,
+  "difficultyLevel": "BEGINNER",
+  "skills": [{ "name": "RollbackDemo" }],
+  "certificate": {
+    "templateName": "Rollback Cert",
+    "level": "None"
+  },
+  "forceError": true
+}
+
+### Після rollback — курсу з назвою "Курс який не збережеться" у списку НЕМАЄ
+GET {{host}}/courses?search=не%20збережеться
+
+### ═══════════════════════════════════════════════════════
+### 9. Soft Delete / Restore
+### ═══════════════════════════════════════════════════════
+
+DELETE {{host}}/courses/{{courseId}}
+
+###
+
+PATCH {{host}}/courses/{{courseId}}/restore
