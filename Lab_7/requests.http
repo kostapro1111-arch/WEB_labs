@@ -1,0 +1,86 @@
+@host = http://localhost:3000
+
+### 1. Створити курси (7 шт.)
+POST {{host}}/courses
+Content-Type: application/json
+
+{ "title": "TypeScript для бекенду", "price": 2500, "durationHours": 40, "difficultyLevel": "MIDDLE", "instructor": "Олена Коваль" }
+
+###
+POST {{host}}/courses
+Content-Type: application/json
+
+{ "title": "Основи Git та GitHub", "price": 800, "durationHours": 8, "difficultyLevel": "BEGINNER", "instructor": "Іван Мельник" }
+
+###
+POST {{host}}/courses
+Content-Type: application/json
+
+{ "title": "Мікросервіси на NestJS", "price": 4200, "durationHours": 60, "difficultyLevel": "ADVANCED", "instructor": "Олена Коваль" }
+
+###
+POST {{host}}/courses
+Content-Type: application/json
+
+{ "title": "PostgreSQL з нуля", "price": 1500, "durationHours": 24, "difficultyLevel": "BEGINNER", "instructor": "Петро Шевчук" }
+
+###
+POST {{host}}/courses
+Content-Type: application/json
+
+{ "title": "Docker для розробників", "price": 1800, "durationHours": 16, "difficultyLevel": "MIDDLE", "instructor": "Іван Мельник" }
+
+###
+POST {{host}}/courses
+Content-Type: application/json
+
+{ "title": "React та TypeScript", "price": 3100, "durationHours": 36, "difficultyLevel": "MIDDLE", "instructor": "Марія Бондар" }
+
+###
+POST {{host}}/courses
+Content-Type: application/json
+
+{ "title": "Алгоритми та структури даних", "price": 3900, "durationHours": 50, "difficultyLevel": "ADVANCED", "instructor": "Петро Шевчук" }
+
+### 2. Пагінація: перша сторінка (3 записи + meta)
+GET {{host}}/courses?page=1&limit=3
+
+### Друга сторінка
+GET {{host}}/courses?page=2&limit=3
+
+### Пошук за назвою
+GET {{host}}/courses?search=type&limit=5
+
+### Сортування за ціною
+GET {{host}}/courses?sortBy=price&order=ASC&limit=3
+
+### 3. Один запис (підставте реальний id)
+@id = 00000000-0000-0000-0000-000000000000
+GET {{host}}/courses/{{id}}
+
+### Часткове оновлення
+PATCH {{host}}/courses/{{id}}
+Content-Type: application/json
+
+{ "price": 2999 }
+
+### 4. Soft Delete
+DELETE {{host}}/courses/{{id}}
+
+### Після видалення запису у списку немає
+GET {{host}}/courses
+
+### Відновлення
+PATCH {{host}}/courses/{{id}}/restore
+
+### Запис знову у каталозі
+GET {{host}}/courses
+
+### 5. Помилки: валідація та неіснуючий id
+POST {{host}}/courses
+Content-Type: application/json
+
+{ "title": "", "price": -5, "durationHours": 0, "difficultyLevel": "EXPERT", "instructor": "" }
+
+###
+GET {{host}}/courses/11111111-1111-4111-8111-111111111111
